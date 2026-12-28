@@ -86,9 +86,19 @@ def latest_images():
 
 
 def send(text):
-    body = urlencode({"chat_id": CHAT_ID, "text": text}).encode()
-    with urlopen(f"https://api.telegram.org/bot{TOKEN}/sendMessage", data=body, timeout=30) as r:
-        r.read()
+    """Надсилає в усі чати з CHAT_ID (кілька ID через кому)."""
+    ids = [c.strip() for c in CHAT_ID.split(",") if c.strip()]
+    errors = []
+    for number, chat_id in enumerate(ids, 1):
+        body = urlencode({"chat_id": chat_id, "text": text}).encode()
+        try:
+            with urlopen(f"https://api.telegram.org/bot{TOKEN}/sendMessage", data=body, timeout=30) as r:
+                r.read()
+        except OSError as e:  # один недоступний чат не блокує інші
+            errors.append(e)
+            print(f"Не вдалося надіслати в чат №{number}: {e}", flush=True)
+    if len(errors) == len(ids):
+        raise RuntimeError(f"повідомлення не доставлено в жоден чат: {errors}")
 
 
 def message(day, intervals, changed):
